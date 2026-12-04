@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f241f">
+<title>НЕЙРОСЛОП — экспертиза</title>
+<style>
+:root{--felt:#14302a;--felt2:#0b1a16;--paper:#efe5cc;--paper2:#e2d5b4;--ink:#1c1a17;--red:#c0392b;--blue:#1f4fa3;--green:#2e7d4f;--brass:#d0a23a;--dim:#a9b8a8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:var(--felt2);color:var(--paper);font-family:"Courier New",ui-monospace,Menlo,monospace;overflow:hidden}
+body{display:flex;justify-content:center}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+#app{position:relative;width:100%;max-width:480px;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 18%,#21493d 0,var(--felt) 52%,var(--felt2) 100%)}
+#app:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 2px,transparent 2px 4px);mix-blend-mode:screen}
+#top{display:flex;align-items:center;gap:8px;padding:8px 12px 2px;padding-top:max(8px,env(safe-area-inset-top))}
+#case{flex:1;font-size:13px;letter-spacing:.14em;color:var(--brass);text-transform:uppercase;font-weight:700}
+#case b{color:var(--paper)}
+.ib{width:38px;height:38px;border-radius:50%;border:2px solid var(--brass);color:var(--brass);font-size:17px;line-height:1;background:rgba(0,0,0,.25)}
+.ib:active{transform:scale(.94)}
+#stats{display:flex;align-items:center;padding:2px 14px 4px;gap:14px}
+.st{font-size:11px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+.st b{display:block;font-family:Georgia,serif;font-size:26px;line-height:1;color:var(--paper);letter-spacing:0}
+#lives{margin-left:auto;display:flex;gap:7px}
+.seal{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ef6b57,var(--red) 55%,#7d1d12);border:2px solid #4b0e08;box-shadow:0 2px 0 rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,255,255,.12);position:relative;transition:filter .3s}
+.seal:after{content:"Э";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-weight:900;font-size:15px;color:rgba(255,255,255,.55)}
+.seal.lost{filter:grayscale(1) brightness(.45);animation:crack .5s}
+.seal.lost:before{content:"";position:absolute;left:5px;right:5px;top:50%;height:2px;background:#000;transform:rotate(-35deg);z-index:2}
+@keyframes crack{30%{transform:translateX(-4px) rotate(-12deg)}60%{transform:translateX(4px) rotate(10deg)}}
+#board{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 14px}
+#photo{position:relative;width:min(100%,calc(100dvh - 330px),420px);min-width:200px;background:var(--paper);padding:11px 11px 40px;border-radius:3px;box-shadow:0 14px 30px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.2) inset;transform:rotate(var(--rot,-1deg));transition:transform .25s}
+#photo:before{content:"";position:absolute;left:50%;top:-13px;width:96px;height:26px;margin-left:-48px;background:rgba(235,214,120,.72);transform:rotate(-2deg);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#photo.in{animation:slide .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes slide{from{transform:translateY(60px) rotate(8deg);opacity:0}}
+#view{display:block;width:100%;aspect-ratio:1/1;background:#ccc;touch-action:none;cursor:crosshair}
+#cap{position:absolute;left:14px;right:14px;bottom:9px;font-family:Georgia,serif;font-style:italic;font-size:15px;color:#4a4130;display:flex;justify-content:space-between}
+#hintLens{position:absolute;right:16px;bottom:9px;font-size:11px;color:#6d6248;font-style:normal;font-family:"Courier New",monospace}
+#vstamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-11deg) scale(1);padding:6px 16px;border:6px solid;border-radius:8px;font-family:Impact,"Arial Black",sans-serif;font-size:44px;letter-spacing:.06em;text-transform:uppercase;pointer-events:none;opacity:0;white-space:nowrap;background:rgba(239,229,204,.35)}
+#vstamp.ok{color:var(--green);border-color:var(--green)}
+#vstamp.bad{color:var(--red);border-color:var(--red)}
+#vstamp.show{animation:thud .5s cubic-bezier(.2,1.6,.4,1) forwards,settle .45s ease-in-out 1s forwards}
+@keyframes settle{to{top:91%;opacity:.92;transform:translate(-50%,-50%) rotate(-5deg) scale(.5)}}
+@keyframes thud{0%{opacity:0;transform:translate(-50%,-50%) rotate(-11deg) scale(2.6)}55%{opacity:1;transform:translate(-50%,-50%) rotate(-11deg) scale(.94)}100%{opacity:.94;transform:translate(-50%,-50%) rotate(-11deg) scale(1)}}
+#ink{margin:2px 14px 6px;height:12px;border:2px solid var(--brass);border-radius:7px;background:rgba(0,0,0,.35);overflow:hidden}
+#ink i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2b3f8f,#4c6fd4);transition:background .3s}
+#ink.low i{background:linear-gradient(90deg,#8c1d12,#e0503b)}
+#bottom{padding:2px 14px;padding-bottom:max(12px,env(safe-area-inset-bottom));min-height:112px}
+#answers{display:flex;gap:12px}
+.stamp{flex:1;padding:12px 6px 10px;border-radius:12px;font-family:Impact,"Arial Black",sans-serif;font-size:21px;letter-spacing:.07em;text-transform:uppercase;text-align:center;line-height:1.05;box-shadow:0 5px 0 rgba(0,0,0,.55);border:4px double;background:var(--paper);position:relative}
+.stamp small{display:block;margin-top:5px;font-family:"Courier New",monospace;font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:none;opacity:.85}
+.stamp.h{color:var(--blue);border-color:var(--blue);transform:rotate(-1.4deg)}
+.stamp.a{color:var(--red);border-color:var(--red);transform:rotate(1.4deg)}
+.stamp:active{transform:translateY(4px) rotate(0);box-shadow:0 1px 0 rgba(0,0,0,.55)}
+.stamp:disabled{opacity:.5}
+#reveal{display:none;background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 12px 12px;box-shadow:0 5px 0 rgba(0,0,0,.55);animation:pop .25s}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+#rvT{font-family:Impact,"Arial Black",sans-serif;font-size:19px;letter-spacing:.05em;text-transform:uppercase}
+#rvT.ok{color:var(--green)}#rvT.bad{color:var(--red)}
+#rvX{font-size:13px;line-height:1.35;margin:4px 0 8px}
+.btn{display:block;width:100%;padding:12px;border-radius:10px;background:var(--ink);color:var(--paper);font-family:Impact,"Arial Black",sans-serif;font-size:17px;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.ghost{background:transparent;color:var(--paper);border:2px solid var(--brass);box-shadow:none;margin-top:9px}
+.btn.red{background:var(--red)}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(6,14,11,.88);display:flex;align-items:center;justify-content:center;padding:14px}
+.ov.hide{display:none}
+.card{width:100%;max-width:420px;max-height:94dvh;overflow:auto;background:var(--paper);color:var(--ink);border-radius:6px;padding:18px 16px 16px;box-shadow:0 18px 40px rgba(0,0,0,.6);position:relative;animation:pop .3s}
+.card:before{content:"";position:absolute;left:50%;top:-12px;width:90px;height:24px;margin-left:-45px;background:rgba(235,214,120,.8);transform:rotate(-2deg)}
+.card h1{margin:0 0 2px;font-family:Impact,"Arial Black",sans-serif;font-size:38px;letter-spacing:.04em;line-height:1;text-transform:uppercase}
+.card h1 em{font-style:normal;color:var(--red)}
+.card .sub{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#6d6248;margin-bottom:12px}
+.card p{margin:0 0 10px;font-size:14px;line-height:1.4}
+.rules{margin:0 0 12px;padding:0;list-style:none;font-size:14px;line-height:1.35}
+.rules li{padding-left:22px;position:relative;margin-bottom:6px}
+.rules li:before{content:"▸";position:absolute;left:4px;color:var(--red);font-weight:900}
+.note{font-size:11px;color:#6d6248;margin:6px 0 12px;line-height:1.35}
+.big{display:flex;gap:10px;margin:8px 0 12px}
+.big div{flex:1;border:2px dashed #8a7d5c;border-radius:8px;padding:8px 6px;text-align:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6d6248}
+.big b{display:block;font-family:Georgia,serif;font-size:34px;line-height:1.05;color:var(--ink);letter-spacing:0}
+.rank{font-family:Impact,"Arial Black",sans-serif;font-size:22px;color:var(--blue);text-transform:uppercase;letter-spacing:.05em;margin:2px 0 8px}
+#toast{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 56px);z-index:70;text-align:center;pointer-events:none}
+#toast span{display:inline-block;background:var(--ink);border:2px solid var(--brass);border-radius:10px;padding:7px 14px;font-size:13px;font-weight:700;animation:pop .2s}
+</style>
+<script src="vendor/vk-bridge.min.js"></script>
+</head>
+<body>
+<div id="app">
+<div id="top">
+<div id="case">Дело № <b id="caseNo">1</b></div>
+<button class="ib" id="btnSound" title="Звук">🔊</button>
+<button class="ib" id="btnMenu" title="Меню">☰</button>
+</div>
+<div id="stats">
+<div class="st">Раскрыто<b id="vStreak">0</b></div>
+<div class="st">Очки<b id="vScore">0</b></div>
+<div id="lives"><div class="seal"></div><div class="seal"></div><div class="seal"></div></div>
+</div>
+<div id="board">
+<div id="photo">
+<canvas id="view" width="900" height="900"></canvas>
+<div id="vstamp">Верно</div>
+<div id="cap"><span id="capL">Вещдок № 1</span><span id="hintLens">🔍 води пальцем</span></div>
+</div>
+</div>
+<div id="ink"><i></i></div>
+<div id="bottom">
+<div id="answers">
+<button class="stamp h" id="bH">Человек<small>рисовал руками</small></button>
+<button class="stamp a" id="bA">Нейросеть<small>сгенерировал ИИ</small></button>
+</div>
+<div id="reveal"><div id="rvT"></div><div id="rvX"></div><button class="btn" id="bNext">Дальше</button></div>
+</div>
+</div>
+<div id="ovMain" class="ov hide"><div class="card" id="cardMain"></div></div>
+<div id="toast"></div>
+<script>
+'use strict';
+const PIC = document.createElement('canvas'); PIC.width = 900; PIC.height = 900;
+function rngMake(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function h2r(h){ const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function r2h(r){ return '#' + r.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
+function shade(h, t){ const c = h2r(h); return r2h(c.map(v => t >= 0 ? v + (255 - v) * t : v * (1 + t))); }
+function pick(D, a){ return a[Math.floor(D.r() * a.length)]; }
+function rrect(x, y, w, h, r){
+r = Math.min(r === undefined ? 8 : r, w / 2, h / 2); const p = new Path2D();
+p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.arcTo(x + w, y, x + w, y + r, r); p.lineTo(x + w, y + h - r); p.arcTo(x + w, y + h, x + w - r, y + h, r);
+p.lineTo(x + r, y + h); p.arcTo(x, y + h, x, y + h - r, r); p.lineTo(x, y + r); p.arcTo(x, y, x + r, y, r); p.closePath();
+return { p, bb: [x, y, w, h] };
+}
+function ell(cx, cy, rx, ry, rot){ const p = new Path2D(); p.ellipse(cx, cy, rx, ry, rot || 0, 0, Math.PI * 2); return { p, bb: [cx - rx, cy - ry, rx * 2, ry * 2] }; }
+function poly(pts){
+const p = new Path2D(); pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath();
+const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), x = Math.min(...xs), y = Math.min(...ys);
+return { p, bb: [x, y, Math.max(...xs) - x, Math.max(...ys) - y] };
+}
+function place(s, x, y, deg, sc){
+sc = sc || 1; const p = new Path2D(); p.addPath(s.p, new DOMMatrix().translate(x, y).rotate(deg).scale(sc));
+const m = Math.max(s.bb[2], s.bb[3]) * sc; return { p, bb: [x - m, y - m, m * 2, m * 2] };
+}
+function capsule(len, wid){ return rrect(-wid / 2, -len, wid, len + wid * 0.35, wid / 2); }
+function paint(D, s, col, o){
+o = o || {}; const g = D.g; const [x, y, w, h] = s.bb;
+if (D.st === 'A'){
+g.save(); g.shadowColor = 'rgba(10,10,30,.36)'; g.shadowBlur = o.sh === undefined ? 14 : o.sh; g.shadowOffsetY = o.sy === undefined ? 7 : o.sy;
+const gr = g.createLinearGradient(x, y, x + w * 0.6, y + h);
+gr.addColorStop(0, shade(col, 0.34)); gr.addColorStop(0.5, col); gr.addColorStop(1, shade(col, -0.38));
+g.fillStyle = gr; g.fill(s.p); g.shadowColor = 'transparent';
+g.clip(s.p); const hl = g.createRadialGradient(x + w * 0.3, y + h * 0.22, 1, x + w * 0.3, y + h * 0.22, Math.max(w, h) * 0.6);
+hl.addColorStop(0, 'rgba(255,255,255,.5)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hl; g.fillRect(x - 5, y - 5, w + 10, h + 10);
+g.restore();
+} else {
+g.save(); g.fillStyle = col; g.fill(s.p);
+if (!o.nohatch){
+g.clip(s.p); g.strokeStyle = 'rgba(0,0,0,.11)'; g.lineWidth = 1.2;
+for (let i = -h; i < w; i += 6 + D.r() * 3){ g.beginPath(); g.moveTo(x + i, y + h); g.lineTo(x + i + h, y); g.stroke(); }
+}
+g.restore();
+if (!o.noline){
+g.save(); g.strokeStyle = '#2a2320'; g.lineJoin = 'round'; g.lineCap = 'round';
+for (let k = 0; k < 2; k++){ g.lineWidth = k ? 1.5 : 3.2; g.save(); g.translate((D.r() - 0.5) * 3.2, (D.r() - 0.5) * 3.2); g.rotate((D.r() - 0.5) * 0.01); g.stroke(s.p); g.restore(); }
+g.restore();
+}
+}
+}
+function line(D, pts, col, w){
+const g = D.g; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col;
+const passes = D.st === 'H' ? 2 : 1;
+for (let k = 0; k < passes; k++){
+g.lineWidth = D.st === 'H' ? w * (k ? 0.55 : 1) : w; g.beginPath();
+pts.forEach((q, i) => { const j = D.st === 'H' ? (D.r() - 0.5) * 2.4 : 0, j2 = D.st === 'H' ? (D.r() - 0.5) * 2.4 : 0; i ? g.lineTo(q[0] + j, q[1] + j2) : g.moveTo(q[0] + j, q[1] + j2); });
+g.stroke();
+}
+g.restore();
+}
+function curve(D, a, b, c, col, w){ // квадратичная кривая
+const pts = []; for (let i = 0; i <= 14; i++){ const t = i / 14; pts.push([(1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * b[0] + t * t * c[0], (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]]); }
+line(D, pts, col, w);
+}
+function mark(D, x, y, r){
+const m = D.g.getTransform(), pt = new DOMPoint(x, y).matrixTransform(m);
+D.meta.mark = { x: pt.x / 1.5, y: pt.y / 1.5, r: r * Math.abs(m.a) / 1.5 };
+}
+function lettering(D, txt, cx, y, size, col, mods){
+mods = mods || {}; const g = D.g; g.save();
+g.font = D.st === 'H' ? '900 ' + size + 'px "Comic Sans MS","Marker Felt","Segoe Print",cursive' : '900 ' + size + 'px "Arial Black",Impact,sans-serif';
+g.textBaseline = 'alphabetic'; g.fillStyle = col; g.strokeStyle = '#2a2320'; g.lineWidth = D.st === 'H' ? 2.2 : 0;
+const ws = txt.split('').map(ch => g.measureText(ch).width + size * 0.04), tot = ws.reduce((a, b) => a + b, 0);
+let x = cx - tot / 2;
+txt.split('').forEach((ch, i) => {
+const m = mods[i], cxm = x + ws[i] / 2; g.save(); g.translate(cxm, y);
+if (D.st === 'H') g.rotate((D.r() - 0.5) * (D.w ? 0.34 : 0.1)), g.translate(0, (D.r() - 0.5) * (D.w ? 8 : 3));
+if (m === 'mirror') g.scale(-1, 1);
+if (m === 'skew') g.transform(1, 0, 0.7, 1, 0, 0);
+if (m === 'melt'){ g.filter = 'blur(3px)'; g.scale(1.1, 1.45); }
+g.textAlign = 'center';
+if (D.st === 'H') g.strokeText(ch, 0, 0);
+g.fillText(ch, 0, 0); g.restore();
+if (m){ D.meta.mark = D.meta.mark || null; const mm = g.getTransform(), pt = new DOMPoint(cxm, y - size * 0.3).matrixTransform(mm); D.meta.mark = { x: pt.x / 1.5, y: pt.y / 1.5, r: size * 0.8 * Math.abs(mm.a) / 1.5 }; }
+x += ws[i];
+});
+g.restore();
+}
+const SUBJ = {};
+SUBJ.hand = { fr: [0, 90, 1.22], bg: 'table', tells: { six: ['Шесть пальцев на одной руке.', 3], fused: ['Два пальца слиплись в один.', 2], long: ['Один палец неестественно длинный.', 2], thumb2: ['У руки два больших пальца.', 2], sig: ['Подпись в углу — бессмысленные закорючки.', 1] }, draw(D, tell){
+const w = D.w, skin = pick(D, ['#f1c9a5', '#e0ac82', '#c68a5e', '#8d5a3b', '#f7d7c0']), nailC = D.st === 'A' ? '#fbe3e6' : shade(skin, 0.4);
+const sleeve = pick(D, ['#3d5a80', '#c0392b', '#2e7d4f', '#7a4a8a', '#d98a1e']);
+paint(D, rrect(-64, 150, 128, 140, 16), sleeve);
+let F, wid = 29;
+if (tell === 'six'){ F = [[-58, 46, 100, -12], [-29, 36, 118, -6], [0, 32, 126, 0], [29, 36, 118, 6], [58, 46, 100, 12]]; wid = 25; }
+else F = [[-45, 44, 108, -9], [-15, 34, 126, -3], [15, 36, 116, 4], [45, 48, 90, 10]];
+if (tell === 'long') F[1][2] = 200;
+if (w) F = F.map(f => [f[0], f[1], f[2] * (0.78 + D.r() * 0.55), f[3] * 2.6 + (D.r() - 0.5) * 12]);
+if (tell === 'fused'){ // два пальца в одном широком
+const a = F[1], b = F[2]; paint(D, place(capsule(a[2], 60), (a[0] + b[0]) / 2, 34, 0), skin);
+paint(D, place(rrect(-12, -a[2] + 6, 24, 15, 6), a[0], 34, 0), nailC, { sh: 2, sy: 1, noline: false }); paint(D, place(rrect(-12, -a[2] + 6, 24, 15, 6), b[0], 34, 0), nailC, { sh: 2, sy: 1 });
+mark(D, (a[0] + b[0]) / 2, 34 - a[2] + 20, 48);
+F = [F[0], F[3]];
+}
+F.forEach((f, i) => {
+paint(D, place(capsule(f[2], wid), f[0], f[1], f[3]), skin);
+const tipX = f[0] + Math.sin(f[3] * Math.PI / 180) * (f[2] - 18), tipY = f[1] - Math.cos(f[3] * Math.PI / 180) * (f[2] - 18);
+paint(D, place(rrect(-wid * 0.3, -f[2] + 5, wid * 0.6, wid * 0.55, 6), f[0], f[1], f[3]), nailC, { sh: 2, sy: 1 });
+if (tell === 'six' && i === 2) mark(D, tipX, tipY, 52);
+if (tell === 'long' && i === 1) mark(D, tipX, tipY, 52);
+});
+paint(D, rrect(-68, 24, 136, 150, 52), skin);
+paint(D, place(capsule(88, 31), -62, 112, -58), skin);
+paint(D, place(rrect(-9, -82, 18, 17, 6), -62, 112, -58), nailC, { sh: 2, sy: 1 });
+if (tell === 'thumb2'){ paint(D, place(capsule(88, 31), 62, 112, 58), skin); paint(D, place(rrect(-9, -82, 18, 17, 6), 62, 112, 58), nailC, { sh: 2, sy: 1 }); mark(D, 118, 62, 52); }
+line(D, [[-30, 104], [-8, 122], [28, 112]], shade(skin, -0.35), 3);
+line(D, [[-20, 70], [4, 84], [38, 76]], shade(skin, -0.3), 2.5);
+if (D.st === 'H'){ for (let i = 0; i < 4; i++) line(D, [[F[Math.min(i, F.length - 1)][0] - 6, 44], [F[Math.min(i, F.length - 1)][0] + 6, 44]], shade(skin, -0.4), 2); }
+paint(D, rrect(-70, 150, 140, 26, 8), sleeve);
+if (D.st === 'A') paint(D, ell(0, 52, 6, 6), '#f4d03f', { sh: 4, sy: 2 });
+} };
+SUBJ.cat = { fr: [0, 22, 1.2], bg: 'table', tells: { ear3: ['У кота три уха.', 3], eyes: ['Глаза разного размера и цвета.', 3], legs: ['Лишняя передняя лапа.', 2], tail2: ['Хвост раздваивается.', 2], whisk: ['Усы растут изо лба и режут глаза.', 2], sig: ['Подпись в углу — бессмысленные закорючки.', 1] }, draw(D, tell){
+const w = D.w, fur = pick(D, ['#e8a24a', '#8a8a92', '#d9d3c7', '#3b3b44', '#c47a3a']), dark = shade(fur, -0.35), pink = '#e89aa8', eyeC = pick(D, ['#7fbf3f', '#e0b020', '#3aa6a0']);
+const tail = (pts) => { line(D, pts, dark, 34); line(D, pts, fur, 26); };
+tail([[70, 190], [150, 170], [180, 100], [150, 40]]);
+if (tell === 'tail2'){ tail([[-70, 190], [-150, 175], [-190, 120], [-170, 60]]); mark(D, -168, 100, 64); }
+paint(D, ell(0, 120, 92, 100), fur);
+paint(D, ell(0, 150, 46, 62), shade(fur, 0.45), { nohatch: true });
+const paws = [-46, 46]; if (tell === 'legs') paws.push(0);
+paws.forEach(x => paint(D, ell(x, 212, 30, 21), shade(fur, 0.15)));
+if (tell === 'legs') mark(D, 0, 205, 44);
+const hw = w ? 104 : 86, hh = w ? 90 : 72;
+paint(D, poly([[-72, -78], [-86, -170], [-18, -108]]), fur); paint(D, poly([[72, -78], [86, -170], [18, -108]]), fur);
+paint(D, poly([[-66, -96], [-74, -146], [-34, -108]]), pink, { nohatch: true, sh: 2, sy: 1 }); paint(D, poly([[66, -96], [74, -146], [34, -108]]), pink, { nohatch: true, sh: 2, sy: 1 });
+paint(D, ell(0, -42, hw, hh), fur);
+if (tell === 'ear3'){ paint(D, poly([[-24, -108], [0, -190], [24, -108]]), fur); mark(D, 0, -150, 44); }
+[[0, -112, 0, -92], [-20, -108, -15, -91], [20, -108, 15, -91]].forEach(s => line(D, [[s[0], s[1]], [s[2], s[3]]], dark, 4));
+const eye = (x, rx, ry, col, round) => { paint(D, ell(x, -48, rx, ry), '#fbfbf2', { sh: 2, sy: 1 }); paint(D, ell(x, -46, rx * 0.72, ry * 0.8), col, { nohatch: true, sh: 0, sy: 0 }); paint(D, round ? ell(x, -46, rx * 0.4, rx * 0.4) : ell(x, -46, rx * 0.2, ry * 0.7), '#111', { nohatch: true, noline: true, sh: 0, sy: 0 }); D.g.fillStyle = '#fff'; D.g.beginPath(); D.g.arc(x - rx * 0.25, -52, 3.4, 0, 7); D.g.fill(); };
+const er = w ? 22 : 17;
+eye(-34, er, er * 1.15, eyeC, false);
+if (tell === 'eyes'){ eye(34, er * 1.6, er * 1.7, '#3b8fe0', true); mark(D, 34, -48, 50); } else eye(34, er, er * 1.15, eyeC, false);
+paint(D, poly([[-11, -24], [11, -24], [0, -11]]), pink, { sh: 1, sy: 1 });
+line(D, [[0, -11], [0, -2]], '#2a2320', 3); curve(D, [0, -2], [-8, 10], [-20, 4], '#2a2320', 3); curve(D, [0, -2], [8, 10], [20, 4], '#2a2320', 3);
+const whisk = (sx, dy) => { for (let i = -1; i <= 1; i++) line(D, [[sx * 44, -16 + i * 7], [sx * 150, -26 + i * 18 + dy]], D.st === 'H' ? '#2a2320' : '#f1ede4', 2.2); };
+if (tell === 'whisk'){ for (let i = 0; i < 3; i++){ line(D, [[-16, -100 + i * 5], [-130, -60 + i * 14]], '#f1ede4', 2.4); line(D, [[16, -100 + i * 5], [130, -60 + i * 14]], '#f1ede4', 2.4); } mark(D, 0, -62, 70); } else { whisk(-1, 0); whisk(1, 0); }
+} };
+SUBJ.clock = { fr: [0, 0, 1.5], bg: 'wall', noflip: true, tells: { nums: ['Цифры на циферблате перепутаны и повторяются.', 3], hands: ['Лишняя стрелка торчит не из центра.', 2], twelve: ['Число двенадцать нарисовано дважды.', 2], sig: ['Подпись в углу — бессмысленные закорючки.', 1] }, draw(D, tell){
+const g = D.g, wood = pick(D, ['#7a4a22', '#b8864b', '#2f2f36', '#9a2b2b']), face = D.st === 'A' ? '#fdf6e3' : '#f7efd8';
+line(D, [[0, -250], [0, -176]], '#444', 3);
+paint(D, ell(0, 0, 176, 176), wood); paint(D, ell(0, 0, 150, 150), face, { nohatch: true, sh: 4, sy: 2 });
+for (let i = 0; i < 60; i++){ const a = i / 60 * Math.PI * 2, r1 = i % 5 ? 138 : 128; line(D, [[Math.sin(a) * r1, -Math.cos(a) * r1], [Math.sin(a) * 144, -Math.cos(a) * 144]], '#2a2320', i % 5 ? 1.6 : 3.4); }
+const labels = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']; let bad = -1;
+if (tell === 'nums'){ const alt = ['12', '1', '2', '3', '3', '5', '8', '7', '9', '9', '10', '10']; for (let i = 0; i < 12; i++) labels[i] = alt[i]; bad = 4; }
+if (tell === 'twelve'){ labels[6] = '12'; bad = 6; }
+g.save(); g.font = (D.st === 'H' ? '900 32px "Comic Sans MS","Marker Felt",cursive' : '700 34px Georgia,serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a2320';
+labels.forEach((t, i) => { const a = i / 12 * Math.PI * 2, x = Math.sin(a) * 108, y = -Math.cos(a) * 108; g.save(); g.translate(x, y); if (D.st === 'H') g.rotate((D.r() - 0.5) * (D.w ? 0.5 : 0.18)); g.fillText(t, 0, 2); g.restore(); if (i === bad || (tell === 'nums' && i === 5)){ if (i === bad) mark(D, x, y, 62); } });
+g.restore();
+const hr = (D.r() * 12) | 0, mn = (D.r() * 60) | 0, ah = (hr + mn / 60) / 12 * Math.PI * 2, am = mn / 60 * Math.PI * 2;
+const hand = (a, len, wd, col, ox, oy) => { ox = ox || 0; oy = oy || 0; line(D, [[ox, oy], [ox + Math.sin(a) * len, oy - Math.cos(a) * len]], col, wd); };
+hand(ah, 78, 12, '#1c1a17'); hand(am, 116, 8, '#1c1a17');
+if (tell === 'hands'){ hand(ah + 2.2, 100, 8, '#1c1a17', 34, 26); mark(D, 34 + Math.sin(ah + 2.2) * 60, 26 - Math.cos(ah + 2.2) * 60, 56); }
+hand(D.r() * 6.28, 124, 3, '#c0392b');
+paint(D, ell(0, 0, 9, 9), '#c0392b', { nohatch: true, sh: 2, sy: 1 });
+} };
+SUBJ.sign = { fr: [0, -20, 1.35], bg: 'wall', noflip: true, tells: { garble: ['Надпись превратилась в кашу из букв.', 3], mirror: ['Одна буква зеркальная.', 2], melt: ['Буква «растеклась» в пятно.', 2], sub: ['Вторая строка — набор несуществующих слов.', 2], sig: ['Подпись в углу — бессмысленные закорючки.', 1] }, draw(D, tell){
+const g = D.g, brick = pick(D, ['#b5533c', '#a8693f', '#8a4b3a']), board = pick(D, ['#1f4f43', '#2b3d7a', '#7a2b2b', '#3d3d3d']), tc = pick(D, ['#f5deb3', '#ffd966', '#f1f1e6']);
+for (let r = 0; r < 9; r++) for (let c = -4; c < 5; c++){ const x = c * 80 + (r % 2 ? 40 : 0) - 40, y = -230 + r * 56 + 10; paint(D, rrect(x, y, 76, 52, 3), shade(brick, (D.r() - 0.5) * 0.18), { nohatch: D.st === 'A', sh: 0, sy: 0, noline: D.st === 'A' }); }
+line(D, [[-150, -150], [-150, -90]], '#222', 7); line(D, [[150, -150], [150, -90]], '#222', 7); line(D, [[-150, -150], [150, -150]], '#222', 7);
+paint(D, rrect(-205, -92, 410, 170, 18), board);
+paint(D, rrect(-190, -78, 380, 142, 12), shade(board, 0.12), { nohatch: true, sh: 0, sy: 0 });
+const mods = {};
+let word = 'КОФЕЙНЯ', sub = 'СВЕЖИЙ КОФЕ', subMods = {};
+if (tell === 'garble') word = 'КОФЕЙЯНЯЕ';
+if (tell === 'mirror') mods[3] = 'mirror';
+if (tell === 'melt') mods[1] = 'melt';
+if (tell === 'sub') sub = 'СВЕЖИИ КОФФИЕ';
+lettering(D, word, 0, 10, 62, tc, mods);
+if (tell === 'garble') mark(D, 40, -20, 110);
+const keep = D.meta.mark;
+lettering(D, sub, 0, 48, 24, tc, subMods);
+D.meta.mark = keep; if (tell === 'sub') mark(D, 0, 38, 90);
+} };
+SUBJ.face = { fr: [0, 100, 1.05], bg: 'wall', tells: { glasses: ['Очки: линзы разного размера, дужка тонет в волосах.', 3], earring: ['Серьги разные: одна капля, другая гвоздик.', 2], teeth: ['Слишком много зубов в улыбке.', 3], eyes: ['Зрачки разной формы и размера.', 3], sig: ['Подпись в углу — бессмысленные закорючки.', 1] }, draw(D, tell){
+const w = D.w, skin = pick(D, ['#f1c9a5', '#e0ac82', '#c68a5e', '#8d5a3b', '#f7d7c0']), hair = pick(D, ['#2b1b12', '#6b4a2f', '#c7882a', '#a33a2a', '#1a1a1f']), shirt = pick(D, ['#3d5a80', '#c0392b', '#2e7d4f', '#7a4a8a']);
+const hw = w ? 118 : 100, hh = w ? 138 : 120;
+paint(D, ell(0, -10, hw + 16, hh + 14), hair);
+paint(D, ell(0, 250, 170, 100), shirt); paint(D, rrect(-34, 80, 68, 90, 14), shade(skin, -0.08));
+paint(D, ell(-hw + 2, 6, 15, 26), skin); paint(D, ell(hw - 2, 6, 15, 26), skin);
+const gold = '#e6b422';
+if (tell === 'earring'){ paint(D, ell(-hw + 2, 40, 6, 6), gold, { sh: 2, sy: 1 }); line(D, [[hw - 2, 32], [hw - 2, 62]], gold, 3); paint(D, ell(hw - 2, 74, 11, 15), gold, { sh: 2, sy: 1 }); mark(D, 0, 56, 150); }
+else { paint(D, ell(-hw + 2, 40, 8, 8), gold, { sh: 2, sy: 1 }); paint(D, ell(hw - 2, 40, 8, 8), gold, { sh: 2, sy: 1 }); }
+paint(D, ell(0, 0, hw, hh), skin);
+paint(D, ell(0, -82, hw + 6, 62), hair, { sh: 0, sy: 0 }); line(D, [[-hw + 8, -60], [-30, -92], [30, -70], [hw - 10, -52]], shade(hair, -0.3), 3);
+const ey = -6, ex = 42, eyeBase = (x, ro, pup) => { paint(D, ell(x, ey, 21, 14), '#fdfdf8', { sh: 1, sy: 1 }); paint(D, ell(x, ey, ro, ro), pick(D, ['#4a7ab5', '#5a8a3a', '#7a4a22']), { nohatch: true, noline: true, sh: 0, sy: 0 }); pup(x); D.g.fillStyle = '#fff'; D.g.beginPath(); D.g.arc(x - 3, ey - 4, 2.6, 0, 7); D.g.fill(); };
+const roundP = (x, r) => paint(D, ell(x, ey, r, r), '#111', { nohatch: true, noline: true, sh: 0, sy: 0 });
+eyeBase(-ex, 11, x => roundP(x, 5));
+if (tell === 'eyes') { eyeBase(ex, 11, x => paint(D, rrect(x - 6, ey - 8, 12, 16, 2), '#111', { nohatch: true, noline: true, sh: 0, sy: 0 })); mark(D, 0, ey, 84); }
+else eyeBase(ex, 11, x => roundP(x, 5));
+line(D, [[-ex - 20, -34], [-ex + 18, -38]], shade(hair, -0.2), 5); line(D, [[ex - 18, -38], [ex + 20, -34]], shade(hair, -0.2), 5);
+curve(D, [0, 6], [-8, 36], [6, 44], shade(skin, -0.38), 3);
+paint(D, ell(-62, 38, 18, 10), '#f19a9a', { nohatch: true, noline: true, sh: 0, sy: 0 }); paint(D, ell(62, 38, 18, 10), '#f19a9a', { nohatch: true, noline: true, sh: 0, sy: 0 });
+if (tell === 'teeth'){
+paint(D, rrect(-48, 66, 96, 38, 18), '#7a1f2b', { nohatch: true, sh: 0, sy: 0 });
+for (let i = 0; i < 16; i++) paint(D, rrect(-45 + i * 5.8, 70, 5, 12, 1), '#fffdf2', { nohatch: true, noline: true, sh: 0, sy: 0 });
+for (let i = 0; i < 14; i++) paint(D, rrect(-41 + i * 5.8, 85, 5, 11, 1), '#fffdf2', { nohatch: true, noline: true, sh: 0, sy: 0 });
+mark(D, 0, 84, 62);
+} else curve(D, [-38, 70], [0, 96], [38, 70], '#7a1f2b', 5);
+if (D.r() < 0.55 || tell === 'glasses'){
+const gc = D.st === 'A' ? '#222' : '#2a2320', g = D.g; g.save(); g.lineWidth = 5; g.strokeStyle = gc; g.fillStyle = 'rgba(180,220,255,.25)';
+const lens = (x, r) => { g.beginPath(); g.arc(x, ey, r, 0, 7); g.fill(); g.stroke(); };
+lens(-ex, tell === 'glasses' ? 40 : 34); lens(ex, tell === 'glasses' ? 25 : 34);
+g.beginPath(); g.moveTo(-ex + 34, ey); g.lineTo(ex - (tell === 'glasses' ? 25 : 34), ey); g.stroke();
+g.beginPath(); g.moveTo(-ex - 34, ey); g.lineTo(-hw + 6, ey + 10); g.stroke();
+if (tell === 'glasses'){ g.beginPath(); g.moveTo(ex + 25, ey); g.lineTo(ex + 52, ey - 24); g.stroke(); mark(D, 0, ey, 100); } else { g.beginPath(); g.moveTo(ex + 34, ey); g.lineTo(hw - 6, ey + 10); g.stroke(); }
+g.restore();
+}
+} };
+SUBJ.bike = { fr: [0, 20, 1.3], bg: 'sky', tells: { floating: ['Рама не касается заднего колеса.', 3], twobars: ['У велосипеда два руля.', 3], wheel: ['Заднее колесо намного больше переднего.', 2], spokes: ['Спицы не сходятся к втулке.', 2], sig: ['Подпись в углу — бессмысленные закорючки.', 1] }, draw(D, tell){
+const g = D.g, fc = pick(D, ['#c0392b', '#1f6fb5', '#2e8b57', '#e08a1e', '#7a4a8a']);
+let rx = -125, ry = 80, rr = 66; const fx = 125, fy = 80, fr = 66;
+if (tell === 'wheel'){ rr = 100; ry = 46; }
+const wheel = (cx, cy, r, scatter) => {
+const n = scatter ? 16 : 14; for (let i = 0; i < n; i++){ const a = i / n * Math.PI * 2, e = scatter ? (D.r() - 0.5) * 36 : 0; line(D, [[cx + Math.cos(a) * 6 + e, cy + Math.sin(a) * 6 + e * 0.5], [cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3)]], D.st === 'H' ? '#555' : '#bfc3c9', 1.6); }
+D.g.save(); D.g.strokeStyle = '#222'; D.g.lineWidth = 11; D.g.beginPath(); D.g.arc(cx, cy, r, 0, 7); D.g.stroke(); D.g.restore();
+D.g.save(); D.g.strokeStyle = D.st === 'H' ? '#8a8a8a' : '#d6dae0'; D.g.lineWidth = 3; D.g.beginPath(); D.g.arc(cx, cy, r - 6, 0, 7); D.g.stroke(); D.g.restore();
+paint(D, ell(cx, cy, 8, 8), '#666', { sh: 1, sy: 1 });
+};
+wheel(rx, ry, rr, tell === 'spokes'); wheel(fx, fy, fr, false);
+if (tell === 'wheel') mark(D, rx, ry, rr + 16); if (tell === 'spokes') mark(D, rx, ry, 80);
+const hub = tell === 'floating' ? [rx + 52, ry - 6] : [rx, ry];
+const seat = [-35, -32], head = [88, -38], bb = [-8, 80];
+line(D, [seat, head], fc, 10); line(D, [seat, bb], fc, 10); line(D, [head, bb], fc, 10);
+line(D, [bb, hub], fc, 8); line(D, [seat, hub], fc, 8);
+if (tell === 'floating') mark(D, rx + 14, ry - 6, 54);
+line(D, [head, [fx, fy]], '#444', 7);
+line(D, [head, [80, -84]], '#333', 7); line(D, [[80, -84], [118, -92]], '#222', 9);
+if (tell === 'twobars'){ line(D, [head, [102, -82]], '#333', 6); line(D, [[102, -82], [66, -100]], '#222', 8); mark(D, 90, -90, 52); }
+line(D, [seat, [-42, -58]], '#222', 7); paint(D, rrect(-70, -74, 56, 16, 8), '#222', { sh: 2, sy: 1 });
+line(D, [bb, hub], '#555', 3);
+paint(D, ell(bb[0], bb[1], 20, 20), '#999', { sh: 2, sy: 1 }); line(D, [bb, [bb[0] + 30, bb[1] + 26]], '#222', 7); paint(D, rrect(bb[0] + 20, bb[1] + 26, 28, 9, 3), '#222', { sh: 1, sy: 1 });
+} };
+SUBJ.house = { fr: [-40, 20, 1.12], bg: 'sky', tells: { melt: ['Окно «поплыло» и слилось со стеной.', 3], stairs: ['Лестница ведёт в глухую стену.', 3], chimney: ['Труба висит в воздухе над крышей.', 2], sig: ['Подпись в углу — бессмысленные закорючки.', 1] }, draw(D, tell){
+const w = D.w, wall = pick(D, ['#f0d9a8', '#e8b08a', '#cfd8dc', '#d8e4a8']), roof = pick(D, ['#a33a2a', '#4a4a5a', '#7a4a22']), g = D.g;
+g.save(); if (w) g.transform(1, 0, -0.1, 1, 0, 0);
+paint(D, rrect(-155, -60, 310, 230, 4), wall);
+const ch = tell === 'chimney' ? -202 : -168;
+paint(D, rrect(74, ch, 38, 80, 2), '#8a4b3a');
+if (tell === 'chimney') mark(D, 93, ch + 40, 52);
+paint(D, poly([[-190, -58], [0, -180], [190, -58]]), roof);
+const win = (x, y, melt) => {
+if (melt){ paint(D, ell(x, y + 6, 36, 40), shade(wall, -0.12), { nohatch: true, noline: true, sh: 0, sy: 0 }); paint(D, poly([[x - 30, y - 24], [x + 34, y - 28], [x + 24, y + 54], [x - 4, y + 38], [x - 24, y + 62]]), '#6aa9d6', { nohatch: true, sh: 0, sy: 0 }); mark(D, x, y + 16, 54); return; }
+paint(D, rrect(x - 30, y - 28, 60, 56, 4), '#9fd0ee', { sh: 2, sy: 1 }); line(D, [[x, y - 28], [x, y + 28]], '#2a2320', 3); line(D, [[x - 30, y], [x + 30, y]], '#2a2320', 3);
+};
+win(-90, -20, tell === 'melt'); win(0, -20, false); win(90, -20, false);
+win(-90, 80, false); win(90, 80, false);
+paint(D, rrect(-28, 66, 56, 104, 4), '#6b3d1f'); paint(D, ell(14, 122, 4, 4), '#f4d03f', { sh: 0, sy: 0 });
+for (let i = 0; i < 3; i++) paint(D, rrect(-40 - i * 8, 170 - i * 0 + 0, 80 + i * 16, 12, 2), '#9a9a9a', { sh: 3, sy: 2 });
+if (tell === 'stairs'){ for (let i = 0; i < 5; i++) paint(D, rrect(108 + i * 4, 168 - i * 22, 46 - i * 6, 22, 2), '#9a9a9a', { sh: 2, sy: 1 }); mark(D, 130, 112, 54); }
+g.restore();
+paint(D, ell(-230, 130, 44, 70), '#3f8f4a', { sh: 6, sy: 3 }); paint(D, rrect(-238, 150, 16, 60, 2), '#6b3d1f');
+} };
+SUBJ.cup = { fr: [0, 55, 1.35], bg: 'table', tells: { handles2: ['У чашки две ручки.', 3], spoon: ['Ложка с двумя черпаками.', 3], lemon: ['Лимон с кривыми дольками.', 2], sig: ['Подпись в углу — бессмысленные закорючки.', 1] }, draw(D, tell){
+const cup = pick(D, ['#f5f0e6', '#4a7ab5', '#c0392b', '#e8c14a']), tea = pick(D, ['#a8541a', '#7a3b12', '#c47a2a']), g = D.g;
+paint(D, ell(0, 156, 190, 44), shade(cup, -0.06));
+paint(D, ell(0, 150, 150, 30), shade(cup, 0.1), { nohatch: true, sh: 0, sy: 0 });
+const hnd = (sx) => { g.save(); g.strokeStyle = '#2a2320'; g.lineWidth = D.st === 'H' ? 22 : 0; if (D.st === 'H'){ g.beginPath(); g.ellipse(sx * 116, 74, 46, 38, 0, -1.2, 1.2 + (sx < 0 ? 0 : 0)); g.stroke(); } g.strokeStyle = cup; g.lineWidth = D.st === 'H' ? 15 : 18; g.beginPath(); g.ellipse(sx * 116, 74, 46, 38, 0, 0, Math.PI * 2); g.save(); g.clip(new Path2D(sx > 0 ? 'M110 0H300V300H110Z' : 'M-300 0H-110V300H-300Z')); g.stroke(); g.restore(); g.restore(); };
+hnd(1);
+if (tell === 'handles2'){ hnd(-1); mark(D, -150, 76, 54); }
+const body = new Path2D(); body.moveTo(-112, 30); body.quadraticCurveTo(-112, 160, 0, 164); body.quadraticCurveTo(112, 160, 112, 30); body.closePath();
+paint(D, { p: body, bb: [-112, 30, 224, 134] }, cup);
+paint(D, ell(0, 30, 112, 34), shade(cup, 0.18), { sh: 0, sy: 0 }); paint(D, ell(0, 34, 98, 25), tea, { nohatch: true, sh: 0, sy: 0 });
+for (let i = 0; i < 3; i++) curve(D, [-30 + i * 30, -4], [-48 + i * 30 + (i % 2 ? 22 : -22), -40], [-30 + i * 30, -80], D.st === 'H' ? 'rgba(80,80,80,.7)' : 'rgba(255,255,255,.55)', 6);
+const sx = 120, sy = 150; line(D, [[sx - 60, sy + 4], [sx + 30, sy - 4]], '#bfc3c9', 6); paint(D, ell(sx + 44, sy - 6, 16, 10, -0.1), '#bfc3c9', { sh: 2, sy: 1 });
+if (tell === 'spoon'){ paint(D, ell(sx - 70, sy + 6, 16, 10, 0.1), '#bfc3c9', { sh: 2, sy: 1 }); mark(D, sx - 14, sy, 64); }
+const lx = -120, ly = 150; paint(D, ell(lx, ly, 32, 20), '#f7e26b'); const segN = tell === 'lemon' ? 7 : 8;
+for (let i = 0; i < segN; i++){ const a = (i + (tell === 'lemon' ? (D.r() - 0.5) * 0.7 : 0)) / segN * Math.PI * 2; line(D, [[lx, ly], [lx + Math.cos(a) * 28, ly + Math.sin(a) * 16]], '#d8b92a', 2.2); }
+if (tell === 'lemon') mark(D, lx, ly, 46);
+} };
+function background(D, kind){
+const g = D.g;
+if (D.st === 'H'){
+g.fillStyle = '#f4ead1'; g.fillRect(0, 0, 600, 600);
+const tint = pick(D, ['#bfe3f2', '#f7d9a8', '#d8c8f0', '#bfe8c6', '#f3c1b8']);
+g.save(); g.globalAlpha = 0.55; g.fillStyle = tint;
+for (let i = 0; i < 90; i++){ const y = 10 + i * 6.6; g.fillRect(40 + D.r() * 14, y, 520 - D.r() * 28, 4.4); }
+g.restore();
+if (kind === 'sky' || kind === 'table'){ g.fillStyle = pick(D, ['#9fd08a', '#c9b48a', '#a9c9e8']); g.beginPath(); g.moveTo(0, 470); for (let x = 0; x <= 600; x += 40) g.lineTo(x, 468 + (D.r() - 0.5) * 12); g.lineTo(600, 600); g.lineTo(0, 600); g.fill(); }
+g.strokeStyle = 'rgba(40,30,20,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(70 + D.r() * 40, 70 + D.r() * 30, 26, 0, 7); g.stroke();
+} else {
+const pairs = [['#5fc7d8', '#f2994a'], ['#7b6df0', '#f27ab0'], ['#2f7fbf', '#f6d365'], ['#2aa19a', '#f0b24a']], pr = pick(D, pairs);
+const gr = g.createLinearGradient(0, 0, 0, 600); gr.addColorStop(0, pr[0]); gr.addColorStop(1, pr[1]); g.fillStyle = gr; g.fillRect(0, 0, 600, 600);
+for (let i = 0; i < 14; i++){ const bx = D.r() * 600, by = D.r() * 400, br = 14 + D.r() * 40; const rg = g.createRadialGradient(bx, by, 1, bx, by, br); rg.addColorStop(0, 'rgba(255,255,255,.5)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); }
+if (kind === 'sky' || kind === 'table'){ const gg = g.createLinearGradient(0, 440, 0, 600); gg.addColorStop(0, shade(pr[1], -0.3)); gg.addColorStop(1, shade(pr[1], -0.7)); g.fillStyle = gg; g.fillRect(0, 450, 600, 150); }
+}
+}
+function signature(D, garble){
+const g = D.g; g.save(); g.translate(430, 570);
+if (garble){ g.globalAlpha = 0.8; g.fillStyle = D.st === 'H' ? '#2a2320' : '#fff8e0'; g.font = 'italic 26px Georgia,serif'; g.fillText(pick(D, ['Ƨɘɿoi', 'ЯɘиоƎ', 'ʞɒɿɘʜ', 'Ƨ∂ʇɘл']) + '~', 0, 0); D.meta.mark = D.meta.mark || { x: 480, y: 565, r: 52 }; D.meta.mark = { x: 480, y: 565, r: 52 }; }
+else { g.strokeStyle = '#2a2320'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); for (let i = 1; i < 14; i++) g.lineTo(i * 9, Math.sin(i * 1.7) * 9 - i * 0.8); g.stroke(); g.fillStyle = '#2a2320'; g.font = 'italic 17px Georgia,serif'; g.fillText('’' + (20 + ((D.r() * 6) | 0)), 120, 6); }
+g.restore();
+}
+function renderPicture(spec){
+const g = PIC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 900, 900); g.setTransform(1.5, 0, 0, 1.5, 0, 0);
+const D = { g, st: spec.look, r: rngMake(spec.seed), w: spec.wonky ? 1 : 0, meta: {} };
+const S = SUBJ[spec.subject];
+background(D, S.bg);
+g.save(); g.beginPath(); g.rect(0, 0, 600, 600); g.clip();
+g.translate(300 + (D.r() - 0.5) * 20, 300 + (D.r() - 0.5) * 14);
+const sc = S.fr[2] * (0.94 + D.r() * 0.1); g.scale((!S.noflip && D.r() < 0.5 ? -1 : 1) * sc, sc);
+if (D.st === 'H') g.rotate((D.r() - 0.5) * 0.05);
+g.translate(-S.fr[0], -S.fr[1]);
+S.draw(D, spec.tell === 'sig' ? null : spec.tell);
+g.restore();
+if (spec.tell === 'sig') signature(D, true);
+else if (D.st === 'H' && spec.signed) signature(D, false);
+if (D.st === 'A'){ const v = g.createRadialGradient(300, 300, 200, 300, 300, 440); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = v; g.fillRect(0, 0, 600, 600); const sh = g.createLinearGradient(0, 0, 600, 600); sh.addColorStop(0.35, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.12)'); sh.addColorStop(0.65, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, 600, 600); }
+else { g.save(); g.globalAlpha = 0.5; for (let i = 0; i < 700; i++){ g.fillStyle = D.r() < 0.5 ? 'rgba(80,60,30,.12)' : 'rgba(255,255,255,.35)'; g.fillRect(D.r() * 600, D.r() * 600, 1.6, 1.6); } g.restore(); }
+return D.meta;
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const CONFIG = { saveKey: 'slop_meta_v1', VK_APP_ID: 0, lives: 3 };
+let M = { best: 0, bestScore: 0, games: 0, caught: 0, sound: true };
+function loadMeta(){ try { const s = JSON.parse(localStorage.getItem(CONFIG.saveKey) || 'null'); if (s) M = Object.assign(M, s); } catch (e) {} }
+function saveMeta(){ try { localStorage.setItem(CONFIG.saveKey, JSON.stringify(M)); } catch (e) {} Vk.queueSave(); }
+const RANKS = [[0, 'Стажёр'], [5, 'Эксперт'], [10, 'Старший эксперт'], [18, 'Нейро-детектив'], [30, 'Главный сыщик']];
+function rankOf(n){ let r = RANKS[0][1]; RANKS.forEach(x => { if (n >= x[0]) r = x[1]; }); return r; }
+function fmt(n){ return Math.floor(n).toLocaleString('ru-RU'); }
+let G = { state: 'idle', lives: 3, solved: 0, combo: 0, score: 0, round: 0, cur: null, mark: null, tLeft: 0, tMax: 12, lastSubj: '', run: [], paused: false, revealT: 0, lens: null };
+const Sound = {
+ctx: null,
+unlock(){ if (!this.ctx){ try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+tone(f, t, d, type, vol, slide){ if (!M.sound || !this.ctx) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, c.currentTime + t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, c.currentTime + t + d); g.gain.setValueAtTime(vol || 0.15, c.currentTime + t); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t + d); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + d + 0.02); },
+noise(t, d, vol, lp){ if (!M.sound || !this.ctx) return; const c = this.ctx, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp || 900; const g = c.createGain(); g.gain.value = vol || 0.4; s.connect(f); f.connect(g); g.connect(c.destination); s.start(c.currentTime + t); },
+stamp(){ this.tone(120, 0, 0.18, 'sine', 0.35, 45); this.noise(0, 0.12, 0.45, 1400); },
+ok(){ this.tone(660, 0.02, 0.12, 'triangle', 0.14); this.tone(990, 0.11, 0.2, 'triangle', 0.14); },
+bad(){ this.tone(170, 0.02, 0.32, 'sawtooth', 0.14, 70); },
+tick(){ this.tone(1200, 0, 0.04, 'square', 0.05); },
+over(){ this.tone(330, 0, 0.18, 'triangle', 0.14); this.tone(262, 0.18, 0.18, 'triangle', 0.14); this.tone(196, 0.36, 0.4, 'triangle', 0.14); },
+setSystemMuted(m){ if (!this.ctx) return; try { m ? this.ctx.suspend() : this.ctx.resume(); } catch (e) {} }
+};
+function toast(t){ const el = $('toast'); el.innerHTML = '<span></span>'; el.firstChild.textContent = t; clearTimeout(toast._t); toast._t = setTimeout(() => { el.innerHTML = ''; }, 1900); }
+const SUBJECTS = Object.keys(SUBJ);
+function weightedTell(subject){
+const t = SUBJ[subject].tells, keys = Object.keys(t), tot = keys.reduce((a, k) => a + t[k][1], 0); let r = Math.random() * tot;
+for (const k of keys){ r -= t[k][1]; if (r <= 0) return k; } return keys[0];
+}
+function newSpec(){
+const d = Math.min(1, G.solved / 18);
+let subject; do { subject = SUBJECTS[(Math.random() * SUBJECTS.length) | 0]; } while (subject === G.lastSubj);
+let truth = Math.random() < 0.5 ? 'A' : 'H';
+const n = G.run.length; if (n >= 3 && G.run[n - 1] === G.run[n - 2] && G.run[n - 2] === G.run[n - 3]) truth = G.run[n - 1] === 'A' ? 'H' : 'A';
+let look = truth, tell = null, wonky = false, signed = false;
+const cross = Math.random() < Math.max(0, d - 0.25) * 0.8;
+if (truth === 'A'){ if (Math.random() >= 0.1 + 0.45 * d) tell = weightedTell(subject); if (cross) look = 'H'; }
+else { if (cross) look = 'A'; else { wonky = Math.random() < 0.1 + 0.4 * d; signed = Math.random() < 0.45; } }
+return { subject, truth, look, tell, wonky, signed, seed: (Math.random() * 1e9) | 0 };
+}
+function revealText(sp){
+if (sp.truth === 'A'){
+if (sp.tell) return SUBJ[sp.subject].tells[sp.tell][0];
+return sp.look === 'H' ? 'Карандаш подделан: линии одинаково ровные, без живых помарок и нажима.' : 'Явных косяков нет. Выдаёт «пластиковая» гладкость, идеальный свет и ни одной живой линии.';
+}
+if (sp.look === 'A') return 'Цифровой рисунок человека: все детали на месте, ошибок нет. Гладкость — это просто стиль.';
+return sp.wonky ? 'Нарочито кривовато, но все детали на месте, а штрих живой. Так рисуют руками.' : 'Живая линия: двойной контур карандаша, лёгкая неровность и заливка штриховкой.';
+}
+const view = $('view'), vg = view.getContext('2d');
+function drawView(ts){
+vg.setTransform(1, 0, 0, 1, 0, 0); vg.drawImage(PIC, 0, 0);
+if (G.state === 'reveal' && G.mark){
+const m = G.mark, k = Math.min(1, G.revealT / 0.45), s = 1.5, cx = m.x * s, cy = m.y * s, r = m.r * s + 6;
+vg.save(); vg.strokeStyle = '#d4281a'; vg.lineWidth = 8; vg.lineCap = 'round'; vg.shadowColor = 'rgba(0,0,0,.4)'; vg.shadowBlur = 6;
+vg.beginPath(); vg.ellipse(cx, cy, r, r * 0.88, -0.2, -1.2, -1.2 + Math.PI * 2 * 1.08 * k); vg.stroke(); vg.restore();
+}
+if (G.lens && G.state === 'play'){
+const L = G.lens, R = 135, Z = 2.4, cx = L.x, cy = L.touch ? Math.max(R + 8, L.y - 190) : L.y;
+vg.save(); vg.beginPath(); vg.arc(cx, cy, R, 0, 7); vg.clip();
+vg.drawImage(PIC, L.x - R / Z, L.y - R / Z, 2 * R / Z, 2 * R / Z, cx - R, cy - R, 2 * R, 2 * R); vg.restore();
+vg.save(); vg.lineWidth = 12; vg.strokeStyle = '#d0a23a'; vg.beginPath(); vg.arc(cx, cy, R, 0, 7); vg.stroke(); vg.lineWidth = 3; vg.strokeStyle = 'rgba(0,0,0,.5)'; vg.beginPath(); vg.arc(cx, cy, R + 6, 0, 7); vg.stroke();
+vg.strokeStyle = 'rgba(255,255,255,.55)'; vg.lineWidth = 6; vg.beginPath(); vg.arc(cx, cy, R - 18, 3.5, 4.5); vg.stroke(); vg.restore();
+}
+}
+function lensPos(e){ const r = view.getBoundingClientRect(), k = 900 / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, touch: e.pointerType !== 'mouse' }; }
+view.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlock(); try { view.setPointerCapture(e.pointerId); } catch (x) {} G.lens = lensPos(e); $('hintLens').style.display = 'none'; });
+view.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) G.lens = lensPos(e); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => view.addEventListener(ev, e => { if (ev === 'pointerleave' && e.pointerType !== 'mouse') return; G.lens = null; }));
+function setLives(){ document.querySelectorAll('#lives .seal').forEach((s, i) => s.classList.toggle('lost', i >= G.lives)); }
+function setStats(){ $('vStreak').textContent = G.solved; $('vScore').textContent = fmt(G.score); $('caseNo').textContent = G.round; $('capL').textContent = 'Вещдок № ' + G.round; }
+function startGame(){
+Sound.unlock(); G.lives = CONFIG.lives; G.solved = 0; G.combo = 0; G.score = 0; G.round = 0; G.run = []; G.lastSubj = ''; G.paused = false;
+document.querySelectorAll('#lives .seal').forEach(s => s.classList.remove('lost')); $('ovMain').classList.add('hide'); nextRound();
+}
+function nextRound(){
+G.round++; const sp = newSpec(); G.lastSubj = sp.subject; G.cur = sp;
+const meta = renderPicture(sp); G.mark = meta.mark || null; if (!sp.tell) G.mark = null;
+const d = Math.min(1, G.solved / 18); G.tMax = 12 - 6 * d; G.tLeft = G.tMax; G.revealT = 0; G.lens = null;
+const ph = $('photo'); ph.style.setProperty('--rot', ((Math.random() - 0.5) * 4).toFixed(2) + 'deg'); ph.classList.remove('in'); void ph.offsetWidth; ph.classList.add('in');
+$('vstamp').className = ''; $('reveal').style.display = 'none'; $('answers').style.display = 'flex'; $('bH').disabled = $('bA').disabled = false; $('hintLens').style.display = G.round <= 2 ? '' : 'none';
+G.state = 'play'; setStats(); setLives(); drawView();
+}
+function answer(a){
+if (G.state !== 'play') return; Sound.unlock(); const sp = G.cur, ok = a === sp.truth, to = a === null;
+G.state = 'reveal'; G.revealT = 0; G.lens = null; G.run.push(sp.truth);
+let pts = 0;
+if (ok){ G.solved++; G.combo++; pts = 100 + Math.min(G.combo, 15) * 20 + Math.round(G.tLeft * 10); G.score += pts; M.caught++; }
+else { G.lives--; G.combo = 0; }
+const vs = $('vstamp'); vs.textContent = ok ? 'Верно' : (to ? 'Время!' : 'Ошибка'); vs.className = (ok ? 'ok' : 'bad'); void vs.offsetWidth; vs.classList.add('show');
+Sound.stamp(); setTimeout(() => ok ? Sound.ok() : Sound.bad(), 140);
+const who = sp.truth === 'A' ? 'это нейросеть' : 'это рисовал человек';
+const t = $('rvT'); t.className = ok ? 'ok' : 'bad'; t.textContent = ok ? 'Верно: ' + who : (to ? 'Время вышло: ' + who : 'Мимо: ' + who);
+$('rvX').textContent = (sp.truth === 'A' && sp.tell ? 'Улика: ' : '') + revealText(sp) + (ok ? '  +' + pts + (G.combo > 1 ? ', комбо ×' + G.combo : '') : '');
+$('answers').style.display = 'none'; $('reveal').style.display = 'block'; $('bNext').textContent = G.lives <= 0 ? 'Закрыть дело' : 'Дальше →';
+setLives(); setStats();
+if (G.solved > M.best){ M.best = G.solved; } if (G.score > M.bestScore) M.bestScore = G.score;
+}
+$('bH').addEventListener('click', () => answer('H'));
+$('bA').addEventListener('click', () => answer('A'));
+$('bNext').addEventListener('click', () => { Sound.unlock(); if (G.state !== 'reveal') return; if (G.lives <= 0) showOver(); else nextRound(); });
+let lastTs = 0, lastTickSec = -1;
+function frame(ts){
+const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0.016); lastTs = ts;
+if (G.state === 'play' && !G.paused){
+G.tLeft -= dt; const f = Math.max(0, G.tLeft / G.tMax); $('ink').firstElementChild.style.width = (f * 100) + '%'; $('ink').classList.toggle('low', f < 0.3);
+const sec = Math.ceil(G.tLeft); if (G.tLeft < 3.2 && sec !== lastTickSec && sec > 0){ lastTickSec = sec; Sound.tick(); }
+if (G.tLeft <= 0) answer(null);
+}
+if (G.state === 'reveal') G.revealT += dt;
+drawView(ts); requestAnimationFrame(frame);
+}
+function openCard(html){ $('cardMain').innerHTML = html; $('ovMain').classList.remove('hide'); }
+function closeCard(){ $('ovMain').classList.add('hide'); }
+function bindBtn(id, fn){ const el = $(id); if (el) el.addEventListener('click', () => { Sound.unlock(); fn(); }); }
+function vkButtons(){ return Vk.inVk ? '<button class="btn ghost" id="cInvite" style="color:#1c1a17;border-color:#8a7d5c">👥 Позвать друзей</button><button class="btn ghost" id="cFav" style="color:#1c1a17;border-color:#8a7d5c">⭐ В избранное</button><button class="btn ghost" id="cRate" style="color:#1c1a17;border-color:#8a7d5c">🏆 Рейтинг друзей</button>' : ''; }
+function bindVk(){ bindBtn('cInvite', () => Vk.invite()); bindBtn('cFav', () => Vk.favorite()); bindBtn('cRate', () => Vk.rating()); }
+function showIntro(){
+G.state = 'idle';
+openCard('<h1>Нейро<em>слоп</em></h1><div class="sub">Бюро экспертизы</div>' +
+'<ul class="rules"><li>Тебе показывают картинку. Реши: рисовал человек или сгенерировала нейросеть.</li><li>Води лупой по картинке: ищи лишние пальцы, кривые буквы и странные детали.</li><li>Три ошибки — дело закрыто. Чем дальше, тем хитрее подделки.</li></ul>' +
+'<div class="rank">' + (M.best ? 'Рекорд: ' + M.best + ' · ' + rankOf(M.best) : 'Ранг: ' + rankOf(0)) + '</div>' +
+'<div class="note">Все картинки рисует сама игра: это тренажёр по типичным косякам ИИ, а не настоящие фотографии.</div>' +
+'<button class="btn" id="cGo">Начать дело</button>' + vkButtons());
+bindBtn('cGo', startGame); bindVk();
+}
+function showOver(){
+G.state = 'over'; M.games++; Sound.over(); saveMeta(); Vk.flush(true);
+const newBest = G.solved > 0 && G.solved >= M.best;
+openCard('<h1>Дело <em>закрыто</em></h1><div class="sub">' + (newBest ? 'Новый рекорд' : 'Три ошибки') + '</div>' +
+'<div class="rank">' + rankOf(G.solved) + '</div>' +
+'<div class="big"><div><b>' + G.solved + '</b>раскрыто</div><div><b>' + fmt(G.score) + '</b>очков</div></div>' +
+'<p>Лучший результат: ' + M.best + ' · ' + rankOf(M.best) + '</p>' +
+'<button class="btn" id="cAgain">Новое дело</button><button class="btn ghost" id="cShare" style="color:#1c1a17;border-color:#8a7d5c">📣 Поделиться</button>' + vkButtons());
+bindBtn('cAgain', startGame); bindBtn('cShare', () => Vk.share()); bindVk();
+}
+function showMenu(){
+if (G.state === 'play') G.paused = true;
+openCard('<h1>Меню</h1><div class="sub">Нейрослоп</div><div class="big"><div><b>' + M.best + '</b>рекорд</div><div><b>' + M.caught + '</b>всего верно</div></div>' +
+'<button class="btn" id="cBack">Продолжить</button><button class="btn ghost" id="cHow" style="color:#1c1a17;border-color:#8a7d5c">Правила</button>' + vkButtons());
+bindBtn('cBack', () => { G.paused = false; closeCard(); if (G.state === 'idle') showIntro(); }); bindBtn('cHow', () => { G.paused = false; showIntro(); }); bindVk();
+}
+$('btnMenu').addEventListener('click', () => { Sound.unlock(); showMenu(); });
+$('btnSound').addEventListener('click', () => { M.sound = !M.sound; $('btnSound').textContent = M.sound ? '🔊' : '🔇'; Sound.unlock(); Sound.tick(); saveMeta(); });
+const Vk = {
+APP_ID: 0, inVk: false, _t: null, _dirty: false, _last: 0, KEY: 'slop_v1',
+detect(){ try { const q = new URLSearchParams(location.search), id = parseInt(q.get('vk_app_id'), 10); if (id) Vk.APP_ID = id; Vk.inVk = !!(q.get('vk_app_id') || q.get('vk_user_id')) && !!(window.vkBridge && typeof window.vkBridge.send === 'function'); } catch (e) { Vk.inVk = false; } return Vk.inVk; },
+init(){ if (!Vk.inVk) return; try { window.vkBridge.send('VKWebAppInit').catch(() => {}); } catch (e) {} },
+appUrl(){ const id = Vk.APP_ID || CONFIG.VK_APP_ID; return id ? 'https://vk.com/app' + id : location.href.split('?')[0]; },
+send(m, p){ return Vk.inVk ? window.vkBridge.send(m, p || {}) : Promise.reject(new Error('not in VK')); },
+invite(){ Vk.send('VKWebAppShowInviteBox', { requestKey: 'invite' }).then(() => toast('Приглашения отправлены')).catch(() => {}); },
+favorite(){ Vk.send('VKWebAppAddToFavorites').then(() => toast('Игра в избранном')).catch(() => toast('Не удалось добавить в избранное')); },
+rating(){ Vk.send('VKWebAppShowLeaderBoardBox', { user_result: Math.floor(M.best || 0) }).catch(() => toast('Рейтинг друзей пока недоступен')); },
+shareText(){ return 'Я раскрыл ' + G.solved + ' подделок в «Нейрослопе» и получил ранг «' + rankOf(G.solved) + '». Отличишь нейросеть от человека лучше?'; },
+makeStoryImage(){
+const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+const bg = x.createRadialGradient(W / 2, H * 0.3, 100, W / 2, H * 0.5, 1300); bg.addColorStop(0, '#21493d'); bg.addColorStop(1, '#0b1a16'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+x.save(); x.translate(W / 2, 820); x.rotate(-0.03); x.fillStyle = '#efe5cc'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 50; x.fillRect(-440, -440, 880, 960); x.shadowColor = 'transparent'; x.drawImage(PIC, -415, -415, 830, 830); x.restore();
+x.textAlign = 'center'; x.font = '900 120px Impact,"Arial Black",sans-serif'; x.fillStyle = '#efe5cc'; x.fillText('НЕЙРОСЛОП', W / 2, 250);
+x.font = '700 40px "Courier New",monospace'; x.fillStyle = '#d0a23a'; x.fillText('БЮРО ЭКСПЕРТИЗЫ', W / 2, 310);
+x.save(); x.translate(W / 2, 1500); x.rotate(-0.07); x.strokeStyle = '#c0392b'; x.lineWidth = 14; x.strokeRect(-380, -150, 760, 300); x.fillStyle = '#c0392b'; x.font = '900 150px Impact,"Arial Black",sans-serif'; x.fillText('РАСКРЫТО ' + G.solved, 0, 30); x.font = '900 60px Impact,"Arial Black",sans-serif'; x.fillText(rankOf(G.solved).toUpperCase(), 0, 105); x.restore();
+x.font = '700 48px "Courier New",monospace'; x.fillStyle = '#efe5cc'; x.fillText('Сможешь лучше? Играй в ВК', W / 2, 1780);
+return c.toDataURL('image/jpeg', 0.85);
+},
+share(){
+const text = Vk.shareText(), url = Vk.appUrl();
+if (Vk.inVk){
+let img = null; try { img = Vk.makeStoryImage(); } catch (e) {}
+const wall = () => Vk.send('VKWebAppShowWallPostBox', { message: text, attachments: url }).catch(() => toast('Не удалось открыть публикацию'));
+if (img) Vk.send('VKWebAppShowStoryBox', { background_type: 'image', blob: img, attachment: { text: 'open', type: 'url', url } }).catch(wall); else wall();
+return;
+}
+if (navigator.share){ navigator.share({ title: 'Нейрослоп', text, url }).catch(() => {}); return; }
+try { navigator.clipboard.writeText(text + ' ' + url).then(() => toast('Текст скопирован — отправь другу')); } catch (e) { toast(text); }
+},
+queueSave(){ if (!Vk.inVk) return; Vk._dirty = true; if (Vk._t) return; Vk._t = setTimeout(() => { Vk._t = null; Vk.flush(); }, Math.max(0, 20000 - (Date.now() - Vk._last))); },
+flush(force){ if (!Vk.inVk || (!Vk._dirty && !force)) return; Vk._dirty = false; Vk._last = Date.now(); try { const v = JSON.stringify({ b: M.best, s: M.bestScore, g: M.games, c: M.caught }); Vk.send('VKWebAppStorageSet', { key: Vk.KEY, value: v }).catch(() => {}); } catch (e) {} },
+load(){
+if (!Vk.inVk) return Promise.resolve();
+const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000));
+return Promise.race([Vk.send('VKWebAppStorageGet', { keys: [Vk.KEY] }), timeout]).then(res => {
+const row = res && res.keys && res.keys[0]; if (!row || !row.value) return; let c; try { c = JSON.parse(row.value); } catch (e) { return; } if (!c) return;
+M.best = Math.max(M.best, c.b || 0); M.bestScore = Math.max(M.bestScore, c.s || 0); M.games = Math.max(M.games, c.g || 0); M.caught = Math.max(M.caught, c.c || 0); saveMeta();
+}).catch(() => {});
+}
+};
+function init(){
+Vk.detect(); loadMeta(); $('btnSound').textContent = M.sound ? '🔊' : '🔇';
+document.addEventListener('visibilitychange', () => { Sound.setSystemMuted(document.hidden); if (document.hidden){ saveMeta(); Vk.flush(); } });
+window.addEventListener('pagehide', () => { saveMeta(); Vk.flush(); });
+renderPicture({ subject: 'cat', look: 'H', tell: null, wonky: false, signed: true, seed: 7 }); drawView();
+Vk.init(); Vk.load().then(() => { if (G.state === 'idle' && !$('ovMain').classList.contains('hide')) showIntro(); });
+showIntro(); requestAnimationFrame(frame);
+}
+init();
+</script>
+</body>
+</html>
